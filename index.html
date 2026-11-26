@@ -1,0 +1,1842 @@
+<!DOCTYPE html>
+<html lang="ms">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sistem Buku Daftar Surat</title>
+    <!-- Muat turun Tailwind CSS untuk reka bentuk responsif dan kemas -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Muat turun ikon FontAwesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <!-- Muat turun SheetJS untuk eksport fail Excel (.xlsx) -->
+    <script src="https://cdn.sheetjs.com/xlsx-0.20.2/package/dist/xlsx.full.min.js"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;600&display=swap');
+
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+            background-color: #f8fafc;
+            color: #0f172a;
+            overflow-x: hidden;
+        }
+
+        .font-mono-code {
+            font-family: 'JetBrains Mono', monospace;
+        }
+
+        /* Animasi bentuk abstrak bergerak lembut pada Landing Page */
+        @keyframes floatBlobA {
+            0%, 100% {
+                transform: translate(0px, 0px) scale(1) rotate(0deg);
+            }
+            50% {
+                transform: translate(42px, -28px) scale(1.08) rotate(8deg);
+            }
+        }
+
+        @keyframes floatBlobB {
+            0%, 100% {
+                transform: translate(0px, 0px) scale(1) rotate(0deg);
+            }
+            50% {
+                transform: translate(-38px, 32px) scale(1.07) rotate(-10deg);
+            }
+        }
+
+        @keyframes floatBlobC {
+            0%, 100% {
+                transform: translate(0px, 0px) scale(0.98);
+            }
+            50% {
+                transform: translate(24px, 22px) scale(1.06);
+            }
+        }
+
+        /* Animasi halus pada ilustrasi di dalam butang Masuk */
+        @keyframes iconGentleFloat {
+            0%, 100% {
+                transform: translateY(0px) rotate(-3deg);
+            }
+            50% {
+                transform: translateY(-2px) rotate(3deg);
+            }
+        }
+
+        @keyframes arrowNudge {
+            0%, 100% {
+                transform: translateX(0px);
+            }
+            50% {
+                transform: translateX(4px);
+            }
+        }
+
+        .blob-a {
+            animation: floatBlobA 11s ease-in-out infinite;
+        }
+
+        .blob-b {
+            animation: floatBlobB 13s ease-in-out infinite;
+        }
+
+        .blob-c {
+            animation: floatBlobC 15s ease-in-out infinite;
+        }
+
+        .btn-enter-icon {
+            animation: iconGentleFloat 2.4s ease-in-out infinite;
+        }
+
+        .btn-enter-arrow {
+            animation: arrowNudge 1.8s ease-in-out infinite;
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+            .blob-a, .blob-b, .blob-c, .btn-enter-icon, .btn-enter-arrow {
+                animation: none !important;
+            }
+        }
+
+        /* Garis grid jadual rasmi agar kemas seperti buku daftar */
+        .register-table th,
+        .register-table td {
+            border: 1px solid #cbd5e1;
+        }
+
+        /* Gaya cetakan langsung jika pelayar mencetak halaman semasa */
+        @media print {
+            body {
+                background: #ffffff !important;
+                color: #000000 !important;
+                font-size: 9.5pt;
+            }
+            .no-print,
+            #landing-screen,
+            #print-modal,
+            #export-modal,
+            #cloud-modal,
+            #delete-modal {
+                display: none !important;
+            }
+            .print-area {
+                display: block !important;
+            }
+            .register-table {
+                width: 100% !important;
+                border-collapse: collapse !important;
+            }
+            .register-table th,
+            .register-table td {
+                border: 1px solid #000000 !important;
+                padding: 5px 6px !important;
+                color: #000000 !important;
+                background: #ffffff !important;
+                text-align: center !important;
+                vertical-align: middle !important;
+            }
+            @page {
+                size: A4 landscape;
+                margin: 10mm;
+            }
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+    <!-- ==================== LANDING PAGE ==================== -->
+    <section id="landing-screen" class="fixed inset-0 z-50 overflow-hidden bg-slate-950 text-white flex items-center justify-center px-6">
+        <!-- Latar belakang abstrak bergerak lembut -->
+        <div class="pointer-events-none absolute inset-0 overflow-hidden" aria-hidden="true">
+            <div class="blob-a absolute -top-24 -left-24 w-96 h-96 rounded-full bg-sky-500/20 blur-3xl"></div>
+            <div class="blob-b absolute -bottom-28 -right-24 w-[28rem] h-[28rem] rounded-full bg-indigo-500/20 blur-3xl"></div>
+            <div class="blob-c absolute top-1/3 right-1/4 w-72 h-72 rounded-full bg-cyan-400/10 blur-2xl"></div>
+        </div>
+
+        <!-- Kandungan tengah: ilustrasi SVG, tajuk, dan satu butang Masuk sahaja -->
+        <div class="relative z-10 flex flex-col items-center text-center max-w-md w-full">
+            <div class="w-24 h-24 rounded-3xl bg-slate-900/90 border border-slate-700/80 shadow-2xl flex items-center justify-center mb-6">
+                <svg class="w-12 h-12 text-sky-300" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20" />
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z" />
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M8.5 7h7M8.5 11h7M8.5 15h4" />
+                </svg>
+            </div>
+
+            <h1 class="text-2xl sm:text-3xl font-extrabold tracking-tight text-white mb-7">
+                Sistem Buku Daftar Surat
+            </h1>
+
+            <button type="button" onclick="enterSystem()"
+                class="group inline-flex items-center justify-center gap-3 px-8 py-3.5 rounded-2xl bg-sky-400 hover:bg-sky-300 text-slate-950 font-extrabold text-sm sm:text-base shadow-xl transition cursor-pointer">
+                <span class="btn-enter-icon inline-flex items-center justify-center">
+                    <i class="fa-solid fa-envelope-open-text"></i>
+                </span>
+                <span>Masuk</span>
+                <span class="btn-enter-arrow inline-flex items-center justify-center">
+                    <i class="fa-solid fa-arrow-right"></i>
+                </span>
+            </button>
+        </div>
+    </section>
+
+    <!-- ==================== HEADER & NAVIGASI ==================== -->
+    <header class="bg-white border-b border-slate-200 sticky top-0 z-30 no-print">
+        <div class="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 py-4 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+            <div class="flex items-center gap-3.5">
+                <button type="button" onclick="backToLanding()" title="Kembali ke Laman Utama"
+                    class="w-11 h-11 rounded-xl bg-slate-900 hover:bg-slate-800 text-sky-300 flex items-center justify-center shrink-0 transition cursor-pointer">
+                    <i class="fa-solid fa-book-bookmark text-lg"></i>
+                </button>
+                <div>
+                    <div class="flex flex-wrap items-center gap-2">
+                        <h1 class="text-lg sm:text-xl font-extrabold tracking-tight text-slate-900">
+                            Sistem Buku Daftar Surat
+                        </h1>
+                        <button type="button" onclick="openCloudModal()"
+                            class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-amber-50 text-amber-800 border border-amber-200 hover:bg-amber-100 transition cursor-pointer">
+                            <span id="cloud-dot" class="w-2 h-2 rounded-full bg-amber-500"></span>
+                            <span id="cloud-label">Google Sheets Belum Disambung</span>
+                        </button>
+                        <span id="autosave-pill" class="hidden inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">
+                            <i class="fa-solid fa-check text-[10px]"></i>
+                            <span id="autosave-text">Tersimpan</span>
+                        </span>
+                    </div>
+                    <p class="text-xs text-slate-500 mt-0.5">Setiausaha Pengarah • Format tarikh DD.MM.YYYY</p>
+                </div>
+            </div>
+
+            <div class="flex flex-wrap items-center gap-2">
+                <button type="button" onclick="openCloudModal()"
+                    class="inline-flex items-center gap-2 px-3 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-sky-50 text-sky-800 border border-sky-200 hover:bg-sky-100 transition cursor-pointer">
+                    <i class="fa-solid fa-cloud"></i>
+                    <span>Tetapan Sheets</span>
+                </button>
+                <button type="button" onclick="syncWithCloud()"
+                    class="inline-flex items-center gap-2 px-3 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-sky-700 text-white hover:bg-sky-800 transition cursor-pointer">
+                    <i id="sync-icon" class="fa-solid fa-rotate"></i>
+                    <span>Segerak</span>
+                </button>
+
+                <!-- Butang Eksport & Cetak: hanya kelihatan di bahagian Senarai Rekod Surat -->
+                <button type="button" id="btn-export-open" onclick="openExportModal()"
+                    class="hidden inline-flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-emerald-700 text-white hover:bg-emerald-800 transition cursor-pointer">
+                    <i class="fa-solid fa-file-export"></i>
+                    <span>Eksport</span>
+                </button>
+                <button type="button" id="btn-print-open" onclick="openPrintModal()"
+                    class="hidden inline-flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-slate-900 text-white hover:bg-slate-800 transition cursor-pointer">
+                    <i class="fa-solid fa-print"></i>
+                    <span>Cetak</span>
+                </button>
+            </div>
+        </div>
+
+        <!-- Navigasi tab tanpa label Page 1 atau Page 2 -->
+        <div class="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 pb-3.5 flex flex-wrap items-center gap-2">
+            <button type="button" id="tab-daftar" onclick="switchMainView('daftar')"
+                class="inline-flex items-center gap-2 px-4 py-2 rounded-xl text-xs sm:text-sm font-bold bg-slate-900 text-white transition cursor-pointer">
+                <i class="fa-solid fa-file-circle-plus"></i>
+                <span>Daftar Rekod Surat Baharu</span>
+                <span id="draft-count-pill" class="px-2 py-0.5 rounded-full text-[11px] bg-amber-400 text-slate-950 font-extrabold">0 Draf</span>
+            </button>
+
+            <button type="button" id="tab-senarai" onclick="switchMainView('senarai')"
+                class="inline-flex items-center gap-2 px-4 py-2 rounded-xl text-xs sm:text-sm font-bold bg-slate-100 text-slate-700 hover:bg-slate-200 transition cursor-pointer">
+                <i class="fa-solid fa-table-list"></i>
+                <span>Senarai Rekod Surat</span>
+                <span id="record-total-pill" class="px-2 py-0.5 rounded-full text-[11px] bg-slate-200 text-slate-800 font-extrabold">0 Rekod</span>
+            </button>
+        </div>
+    </header>
+
+    <!-- ==================== KANDUNGAN UTAMA ==================== -->
+    <main class="flex-1 max-w-[1440px] w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
+
+        <!-- BAHAGIAN DAFTAR REKOD SURAT BAHARU + SENARAI DRAF DI BAWAH -->
+        <div id="view-daftar" class="space-y-6 no-print">
+            <section class="bg-white rounded-2xl border border-slate-200 shadow-xs p-5 sm:p-6">
+                <div class="flex flex-wrap items-center justify-between gap-2 pb-4 mb-5 border-b border-slate-100">
+                    <div>
+                        <h2 id="form-heading" class="text-base sm:text-lg font-bold text-slate-900">Daftar Rekod Surat Baharu</h2>
+                        <p class="text-xs text-slate-500">Pilih klasifikasi dokumen, kemudian simpan sebagai draf atau simpan sebagai rekod surat.</p>
+                    </div>
+                    <button type="button" onclick="resetForm()"
+                        class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold text-slate-600 hover:text-slate-900 hover:bg-slate-100 transition cursor-pointer">
+                        <i class="fa-solid fa-rotate-left"></i>
+                        <span>Kosongkan Borang</span>
+                    </button>
+                </div>
+
+                <form id="letter-form" onsubmit="handleSaveRecord(event)" class="space-y-4">
+                    <input type="hidden" id="edit-id" value="">
+                    <input type="hidden" id="edit-source" value="">
+
+                    <!-- Pilihan Klasifikasi Dokumen -->
+                    <div>
+                        <span class="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-2">
+                            Klasifikasi Dokumen <span class="text-red-600">*</span>
+                        </span>
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                            <label id="opt-terperingkat"
+                                class="flex items-center gap-2.5 p-3 rounded-xl border-2 border-slate-900 bg-slate-900 text-white font-semibold text-xs sm:text-sm cursor-pointer transition select-none">
+                                <input type="radio" name="klasifikasi" value="terperingkat" checked onchange="syncClassificationUI()" class="sr-only">
+                                <i class="fa-solid fa-file-shield"></i>
+                                <span>Dokumen Rasmi Terperingkat</span>
+                            </label>
+
+                            <label id="opt-sulit"
+                                class="flex items-center gap-2.5 p-3 rounded-xl border border-slate-300 bg-white text-amber-900 font-semibold text-xs sm:text-sm hover:border-amber-400 cursor-pointer transition select-none">
+                                <input type="radio" name="klasifikasi" value="sulit" onchange="syncClassificationUI()" class="sr-only">
+                                <i class="fa-solid fa-user-secret"></i>
+                                <span>Dokumen Sulit</span>
+                            </label>
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                        <div>
+                            <label for="tarikhTerima" class="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-1.5">
+                                Tarikh Terima
+                            </label>
+                            <input type="date" id="tarikhTerima"
+                                class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-slate-800">
+                        </div>
+
+                        <div>
+                            <label for="tarikhSurat" class="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-1.5">
+                                Tarikh Surat
+                            </label>
+                            <input type="date" id="tarikhSurat"
+                                class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-slate-800">
+                        </div>
+
+                        <div>
+                            <label for="noRujukan" class="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-1.5">
+                                No. Rujukan <span class="text-red-600">*</span>
+                            </label>
+                            <input type="text" id="noRujukan" placeholder="Cth: JKR/PTG/01/2026(12)"
+                                class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm font-mono-code text-slate-900 focus:outline-none focus:ring-2 focus:ring-slate-800">
+                        </div>
+
+                        <div>
+                            <label for="daripada" class="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-1.5">
+                                Daripada <span class="text-red-600">*</span>
+                            </label>
+                            <input type="text" id="daripada" placeholder="Nama jabatan / agensi / pengirim"
+                                class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-slate-800">
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-4">
+                        <div class="sm:col-span-2 lg:col-span-5">
+                            <label for="perkara" class="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-1.5">
+                                Perkara <span class="text-red-600">*</span>
+                            </label>
+                            <input type="text" id="perkara" placeholder="Ringkasan perkara / tajuk surat"
+                                class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-slate-800">
+                        </div>
+
+                        <div class="lg:col-span-2">
+                            <label for="tarikhKeluar" class="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-1.5">
+                                Tarikh Keluar
+                            </label>
+                            <input type="date" id="tarikhKeluar"
+                                class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-slate-800">
+                        </div>
+
+                        <div class="lg:col-span-2">
+                            <label for="kepada" class="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-1.5">
+                                Kepada
+                            </label>
+                            <input type="text" id="kepada" placeholder="Penerima / unit / pegawai"
+                                class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-slate-800">
+                        </div>
+
+                        <div class="lg:col-span-3">
+                            <label for="catatan" class="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-1.5">
+                                Catatan
+                            </label>
+                            <input type="text" id="catatan" placeholder="Minit / tindakan / catatan"
+                                class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-slate-800">
+                        </div>
+                    </div>
+
+                    <div class="flex flex-wrap items-center justify-between gap-3 pt-3 border-t border-slate-100">
+                        <button type="button" onclick="handleSaveDraft()"
+                            class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl border-2 border-amber-400 bg-amber-50 hover:bg-amber-100 text-amber-950 text-xs sm:text-sm font-bold transition cursor-pointer">
+                            <i class="fa-solid fa-file-pen"></i>
+                            <span>Simpan Draf</span>
+                        </button>
+
+                        <div class="flex flex-wrap items-center gap-2.5">
+                            <button type="button" id="btn-cancel-edit" onclick="resetForm()"
+                                class="hidden px-4 py-2.5 rounded-xl border border-slate-300 text-xs sm:text-sm font-semibold text-slate-700 hover:bg-slate-50 transition cursor-pointer">
+                                Batal Sunting
+                            </button>
+                            <button type="submit"
+                                class="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs sm:text-sm font-bold transition cursor-pointer">
+                                <i class="fa-solid fa-floppy-disk text-sky-300"></i>
+                                <span id="submit-label">Simpan Rekod Surat</span>
+                            </button>
+                        </div>
+                    </div>
+                </form>
+            </section>
+
+            <!-- Senarai Draf Surat di bahagian bawah -->
+            <section class="bg-white rounded-2xl border border-amber-200 shadow-xs p-5 sm:p-6">
+                <div class="flex flex-wrap items-center justify-between gap-2 pb-3 mb-4 border-b border-slate-100">
+                    <div>
+                        <h3 class="text-sm sm:text-base font-bold text-slate-900">Senarai Draf Surat</h3>
+                        <p class="text-xs text-slate-500">Draf yang disimpan dipaparkan di bawah sebelum disahkan sebagai rekod surat.</p>
+                    </div>
+                    <span id="draft-section-count" class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-amber-100 text-amber-900">
+                        0 Draf
+                    </span>
+                </div>
+
+                <div class="overflow-x-auto">
+                    <table class="register-table min-w-full border-collapse">
+                        <thead class="bg-amber-50 text-amber-950 text-[11px] sm:text-xs font-bold uppercase tracking-wider">
+                            <tr>
+                                <th class="py-2.5 px-2.5 w-12 text-center">BIL</th>
+                                <th class="py-2.5 px-2.5 w-28 whitespace-nowrap text-center">TARIKH TERIMA</th>
+                                <th class="py-2.5 px-2.5 w-28 whitespace-nowrap text-center">TARIKH SURAT</th>
+                                <th class="py-2.5 px-3 w-40 whitespace-nowrap text-center">NO.RUJUKAN</th>
+                                <th class="py-2.5 px-3 min-w-[150px] text-center">DARIPADA</th>
+                                <th class="py-2.5 px-3 min-w-[200px] text-center">PERKARA</th>
+                                <th class="py-2.5 px-2.5 w-28 whitespace-nowrap text-center">TARIKH KELUAR</th>
+                                <th class="py-2.5 px-3 min-w-[140px] text-center">KEPADA</th>
+                                <th class="py-2.5 px-3 min-w-[140px] text-center">CATATAN</th>
+                                <th class="py-2.5 px-3 w-48 text-center">TINDAKAN</th>
+                            </tr>
+                        </thead>
+                        <tbody id="drafts-tbody" class="divide-y divide-slate-200 bg-white text-xs sm:text-sm">
+                        </tbody>
+                    </table>
+                </div>
+
+                <div id="drafts-empty" class="hidden py-8 text-center text-xs sm:text-sm text-slate-500">
+                    Tiada draf surat buat masa ini.
+                </div>
+            </section>
+        </div>
+
+        <!-- BAHAGIAN SENARAI REKOD SURAT -->
+        <section id="view-senarai" class="hidden bg-white rounded-2xl border border-slate-200 shadow-xs p-5 sm:p-6 print-area">
+            <!-- Dua Tab Klasifikasi -->
+            <div class="flex flex-wrap items-center gap-2 pb-4 mb-4 border-b border-slate-100 no-print">
+                <button type="button" id="subtab-terperingkat" onclick="switchListCategory('terperingkat')"
+                    class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold bg-slate-900 text-white transition cursor-pointer">
+                    <i class="fa-solid fa-file-shield"></i>
+                    <span>Senarai Dokumen Rasmi Terperingkat</span>
+                    <span id="count-terperingkat" class="px-2 py-0.5 rounded-full text-[11px] bg-white/15 text-white">0</span>
+                </button>
+
+                <button type="button" id="subtab-sulit" onclick="switchListCategory('sulit')"
+                    class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold bg-amber-50 text-amber-900 border border-amber-200 hover:bg-amber-100 transition cursor-pointer">
+                    <i class="fa-solid fa-user-secret"></i>
+                    <span>Senarai Dokumen Sulit</span>
+                    <span id="count-sulit" class="px-2 py-0.5 rounded-full text-[11px] bg-amber-200/80 text-amber-950">0</span>
+                </button>
+            </div>
+
+            <!-- Tajuk & Tapisan -->
+            <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3 pb-4 mb-4 border-b border-slate-100">
+                <div>
+                    <h2 id="list-active-title" class="text-base sm:text-lg font-extrabold text-slate-900 uppercase">
+                        DOKUMEN RASMI TERPERINGKAT
+                    </h2>
+                    <p id="list-filter-caption" class="text-xs text-slate-500 mt-0.5">
+                        Paparan maksimum 20 rekod setiap halaman
+                    </p>
+                </div>
+
+                <div class="flex flex-wrap items-center gap-2 no-print">
+                    <div class="relative min-w-[210px]">
+                        <i class="fa-solid fa-magnifying-glass absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 text-xs"></i>
+                        <input type="text" id="searchInput" oninput="resetPageAndRender()"
+                            placeholder="Cari no. rujukan, daripada, perkara..."
+                            class="w-full pl-8 pr-3 py-2 rounded-xl border border-slate-300 text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-slate-800">
+                    </div>
+
+                    <select id="tahunFilter" onchange="resetPageAndRender()"
+                        class="px-3 py-2 rounded-xl border border-slate-300 text-xs sm:text-sm font-medium text-slate-700 bg-white focus:outline-none focus:ring-2 focus:ring-slate-800">
+                        <option value="all">Semua Tahun</option>
+                    </select>
+
+                    <select id="bulanFilter" onchange="resetPageAndRender()"
+                        class="px-3 py-2 rounded-xl border border-slate-300 text-xs sm:text-sm font-medium text-slate-700 bg-white focus:outline-none focus:ring-2 focus:ring-slate-800">
+                        <option value="all">Semua Bulan</option>
+                        <option value="01">Januari (01)</option>
+                        <option value="02">Februari (02)</option>
+                        <option value="03">Mac (03)</option>
+                        <option value="04">April (04)</option>
+                        <option value="05">Mei (05)</option>
+                        <option value="06">Jun (06)</option>
+                        <option value="07">Julai (07)</option>
+                        <option value="08">Ogos (08)</option>
+                        <option value="09">September (09)</option>
+                        <option value="10">Oktober (10)</option>
+                        <option value="11">November (11)</option>
+                        <option value="12">Disember (12)</option>
+                    </select>
+                </div>
+            </div>
+
+            <!-- Jadual Utama (Maksimum 20 baris per halaman, semua sel di tengah) -->
+            <div class="overflow-x-auto">
+                <table class="register-table min-w-full border-collapse">
+                    <thead class="bg-slate-900 text-white text-[11px] sm:text-xs font-bold uppercase tracking-wider">
+                        <tr>
+                            <th class="py-3 px-2.5 w-12 text-center">BIL</th>
+                            <th class="py-3 px-2.5 w-28 whitespace-nowrap text-center">TARIKH TERIMA</th>
+                            <th class="py-3 px-2.5 w-28 whitespace-nowrap text-center">TARIKH SURAT</th>
+                            <th class="py-3 px-3 w-40 whitespace-nowrap text-center">NO.RUJUKAN</th>
+                            <th class="py-3 px-3 min-w-[160px] text-center">DARIPADA</th>
+                            <th class="py-3 px-3 min-w-[230px] text-center">PERKARA</th>
+                            <th class="py-3 px-2.5 w-28 whitespace-nowrap text-center">TARIKH KELUAR</th>
+                            <th class="py-3 px-3 min-w-[150px] text-center">KEPADA</th>
+                            <th class="py-3 px-3 min-w-[150px] text-center">CATATAN</th>
+                            <th class="py-3 px-2.5 w-24 text-center no-print">TINDAKAN</th>
+                        </tr>
+                    </thead>
+                    <tbody id="register-tbody" class="divide-y divide-slate-200 bg-white text-xs sm:text-sm">
+                    </tbody>
+                </table>
+            </div>
+
+            <div id="empty-state" class="hidden py-10 text-center no-print">
+                <div class="w-12 h-12 rounded-2xl bg-slate-100 text-slate-400 flex items-center justify-center mx-auto mb-3">
+                    <i class="fa-regular fa-folder-open text-xl"></i>
+                </div>
+                <p class="text-sm font-semibold text-slate-700">Tiada rekod surat ditemui</p>
+                <p class="text-xs text-slate-500 mt-1">Tiada rekod sepadan dengan klasifikasi atau tapisan semasa.</p>
+            </div>
+
+            <!-- Paginasi (20 item setiap halaman) -->
+            <div id="pagination-bar" class="mt-4 pt-3 border-t border-slate-100 flex flex-col sm:flex-row items-center justify-between gap-3 no-print">
+                <p id="pagination-info" class="text-xs font-medium text-slate-600">Memaparkan 0 - 0 daripada 0 rekod</p>
+                <div class="flex items-center gap-1.5">
+                    <button type="button" id="btn-prev-page" onclick="changePage(-1)"
+                        class="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg border border-slate-300 bg-white text-xs font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer">
+                        <i class="fa-solid fa-chevron-left text-[10px]"></i>
+                        <span>Sebelum</span>
+                    </button>
+                    <div id="page-buttons" class="flex items-center gap-1"></div>
+                    <button type="button" id="btn-next-page" onclick="changePage(1)"
+                        class="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg border border-slate-300 bg-white text-xs font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer">
+                        <span>Seterusnya</span>
+                        <i class="fa-solid fa-chevron-right text-[10px]"></i>
+                    </button>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <!-- ==================== MODAL EKSPORT (WORD & EXCEL FORMAT A4) ==================== -->
+    <div id="export-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/55 backdrop-blur-xs p-4 no-print">
+        <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-xl border border-slate-200 space-y-4">
+            <div class="flex items-center justify-between gap-2 pb-3 border-b border-slate-100">
+                <div>
+                    <h3 class="text-base font-bold text-slate-900">Eksport Senarai (Format A4)</h3>
+                    <p class="text-xs text-slate-500">Pilih jenis dokumen dan format fail (Word atau Excel).</p>
+                </div>
+                <button type="button" onclick="closeExportModal()" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 cursor-pointer">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+
+            <div class="space-y-2">
+                <span class="block text-xs font-bold uppercase tracking-wider text-slate-600">Pilih Jenis Senarai Dokumen</span>
+                <div class="grid grid-cols-1 gap-2">
+                    <label class="flex items-center gap-2.5 p-3 rounded-xl border border-slate-300 hover:border-slate-500 text-xs font-bold cursor-pointer">
+                        <input type="radio" name="exportDocType" value="terperingkat" checked>
+                        <span>Dokumen Rasmi Terperingkat</span>
+                    </label>
+                    <label class="flex items-center gap-2.5 p-3 rounded-xl border border-slate-300 hover:border-amber-500 text-xs font-bold cursor-pointer">
+                        <input type="radio" name="exportDocType" value="sulit">
+                        <span>Dokumen Sulit</span>
+                    </label>
+                </div>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
+                <button type="button" onclick="exportToWordA4()"
+                    class="inline-flex items-center justify-center gap-2 px-4 py-3 rounded-xl bg-blue-700 hover:bg-blue-800 text-white text-xs sm:text-sm font-bold transition cursor-pointer">
+                    <i class="fa-solid fa-file-word"></i>
+                    <span>Eksport Word (.doc)</span>
+                </button>
+                <button type="button" onclick="exportToExcelA4()"
+                    class="inline-flex items-center justify-center gap-2 px-4 py-3 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs sm:text-sm font-bold transition cursor-pointer">
+                    <i class="fa-solid fa-file-excel"></i>
+                    <span>Eksport Excel (.xlsx)</span>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== MODAL CETAK ==================== -->
+    <div id="print-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/55 backdrop-blur-xs p-4 no-print">
+        <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-xl border border-slate-200 space-y-4">
+            <div class="flex items-center justify-between gap-2 pb-3 border-b border-slate-100">
+                <div>
+                    <h3 class="text-base font-bold text-slate-900">Pilih Dokumen Untuk Dicetak</h3>
+                    <p class="text-xs text-slate-500">Berdasarkan tapisan aktif semasa.</p>
+                </div>
+                <button type="button" onclick="closePrintModal()" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 cursor-pointer">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+
+            <div class="grid grid-cols-1 gap-2.5">
+                <button type="button" onclick="executeFilteredPrint('terperingkat')"
+                    class="w-full flex items-center justify-center px-4 py-3.5 rounded-xl border-2 border-slate-900 bg-slate-50 hover:bg-slate-100 text-slate-900 text-xs sm:text-sm font-extrabold transition cursor-pointer">
+                    <span>Senarai Dokumen Rasmi Terperingkat</span>
+                </button>
+
+                <button type="button" onclick="executeFilteredPrint('sulit')"
+                    class="w-full flex items-center justify-center px-4 py-3.5 rounded-xl border-2 border-amber-500 bg-amber-50 hover:bg-amber-100 text-amber-950 text-xs sm:text-sm font-extrabold transition cursor-pointer">
+                    <span>Senarai Dokumen Sulit</span>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== MODAL TETAPAN GOOGLE SHEETS BAHARU ==================== -->
+    <div id="cloud-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/50 backdrop-blur-xs p-4 no-print">
+        <div class="bg-white rounded-2xl max-w-lg w-full p-6 shadow-xl border border-slate-200">
+            <div class="flex items-center justify-between gap-3 pb-3 mb-4 border-b border-slate-100">
+                <div>
+                    <h3 class="text-base font-bold text-slate-900">Sambungan Google Sheets Baharu</h3>
+                    <p class="text-xs text-slate-500">Masukkan Web App URL Google Apps Script baharu anda.</p>
+                </div>
+                <button type="button" onclick="closeCloudModal()" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 cursor-pointer">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+
+            <div class="space-y-4">
+                <div>
+                    <label for="cloud-url-input" class="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-1.5">
+                        Web App URL (Google Apps Script)
+                    </label>
+                    <input type="url" id="cloud-url-input" placeholder="https://script.google.com/macros/s/.../exec"
+                        class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-xs sm:text-sm font-mono-code focus:outline-none focus:ring-2 focus:ring-sky-600">
+                </div>
+
+                <div class="flex flex-wrap items-center justify-between gap-2 pt-2">
+                    <div class="flex flex-wrap items-center gap-2">
+                        <button type="button" onclick="saveCloudUrl()"
+                            class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-sky-700 hover:bg-sky-800 text-white text-xs sm:text-sm font-semibold transition cursor-pointer">
+                            <i class="fa-solid fa-check"></i>
+                            <span>Simpan URL</span>
+                        </button>
+                        <button type="button" onclick="pushToCloud(false)"
+                            class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs sm:text-sm font-semibold transition cursor-pointer">
+                            <i class="fa-solid fa-cloud-arrow-up"></i>
+                            <span>Hantar ke Sheets</span>
+                        </button>
+                        <button type="button" onclick="pullFromCloud(true)"
+                            class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs sm:text-sm font-semibold border border-slate-300 transition cursor-pointer">
+                            <i class="fa-solid fa-cloud-arrow-down"></i>
+                            <span>Tarik dari Sheets</span>
+                        </button>
+                    </div>
+                    <button type="button" onclick="closeCloudModal()"
+                        class="px-3.5 py-2 rounded-xl border border-slate-300 text-xs sm:text-sm font-semibold text-slate-600 hover:bg-slate-50 cursor-pointer">
+                        Tutup
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== MODAL PENGESAHAN PADAM ==================== -->
+    <div id="delete-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/50 backdrop-blur-xs p-4 no-print">
+        <div class="bg-white rounded-2xl max-w-sm w-full p-6 shadow-xl border border-slate-200">
+            <h3 class="text-base font-bold text-slate-900">Padam Rekod</h3>
+            <p id="delete-modal-desc" class="text-xs sm:text-sm text-slate-600 mt-2">Adakah anda pasti ingin memadam item ini?</p>
+            <div class="flex items-center justify-end gap-2 mt-5">
+                <button type="button" onclick="closeDeleteModal()"
+                    class="px-4 py-2 rounded-xl border border-slate-300 text-xs sm:text-sm font-semibold text-slate-700 hover:bg-slate-50 transition cursor-pointer">
+                    Batal
+                </button>
+                <button type="button" id="confirm-delete-btn"
+                    class="px-4 py-2 rounded-xl bg-red-600 hover:bg-red-700 text-white text-xs sm:text-sm font-semibold transition cursor-pointer">
+                    Ya, Padam
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- TOAST NOTIFIKASI -->
+    <div id="toast" class="fixed bottom-5 right-5 z-50 hidden items-center gap-2 px-4 py-3 rounded-xl shadow-lg text-xs sm:text-sm font-semibold text-white no-print">
+        <i id="toast-icon" class="fa-solid fa-circle-check"></i>
+        <span id="toast-message">Berjaya</span>
+    </div>
+
+    <script>
+        const STORAGE_RECORDS_KEY = 'buku_daftar_surat_records_v2';
+        const STORAGE_DRAFTS_KEY = 'buku_daftar_surat_drafts_v2';
+        const STORAGE_INIT_KEY = 'buku_daftar_surat_init_v2';
+        const STORAGE_CLOUD_URL_KEY = 'buku_daftar_surat_gsheets_url_v2';
+
+        // URL Google Apps Script yang telah disambungkan secara lalai untuk sistem ini
+        const DEFAULT_GOOGLE_SHEETS_URL = 'https://script.google.com/macros/s/AKfycbwVQB2r91pWSikxEA2NtnHMPrv_6CwCcU8hj4oQzhJQzE157YdP2538mfkejGQ8Tdrl0A/exec';
+        const ITEMS_PER_PAGE = 20;
+
+        // Data awal contoh dengan format tarikh DD.MM.YYYY apabila dipaparkan
+        const INITIAL_RECORDS = [
+            {
+                id: 'SRT-2026-01',
+                klasifikasi: 'terperingkat',
+                tarikhTerima: '2026-01-15',
+                tarikhSurat: '2026-01-13',
+                noRujukan: 'KPM/01/2026(04)',
+                daripada: 'Kementerian Pendidikan Malaysia',
+                perkara: 'Penyelarasan Laporan Tahunan & Takwim Mesyuarat Pengurusan',
+                tarikhKeluar: '2026-01-18',
+                kepada: 'Pejabat Pengarah',
+                catatan: 'Diminitkan kepada Pengarah'
+            },
+            {
+                id: 'SRT-2026-02',
+                klasifikasi: 'terperingkat',
+                tarikhTerima: '2026-02-10',
+                tarikhSurat: '2026-02-09',
+                noRujukan: 'JKR/NGR/02/2026(11)',
+                daripada: 'Jabatan Kerja Raya Negeri',
+                perkara: 'Permohonan Kelulusan Lawatan Tapak Projek Pejabat',
+                tarikhKeluar: '2026-02-12',
+                kepada: 'Bahagian Pembangunan',
+                catatan: 'Diluluskan untuk tindakan lanjut'
+            },
+            {
+                id: 'SRT-2026-03',
+                klasifikasi: 'sulit',
+                tarikhTerima: '2026-02-24',
+                tarikhSurat: '2026-02-23',
+                noRujukan: 'SULIT.100-4/2/8(01)',
+                daripada: 'Pejabat Setiausaha Kerajaan Negeri',
+                perkara: 'Cadangan Pertimbangan Kenaikan Pangkat Pegawai Kanan',
+                tarikhKeluar: '',
+                kepada: 'Pengarah',
+                catatan: 'Simpanan sulit Pengarah'
+            }
+        ];
+
+        const INITIAL_DRAFTS = [
+            {
+                id: 'DRF-2026-01',
+                klasifikasi: 'terperingkat',
+                tarikhTerima: '2026-03-02',
+                tarikhSurat: '2026-03-01',
+                noRujukan: 'PTG/07/2026(05)',
+                daripada: 'Pejabat Tanah dan Galian',
+                perkara: 'Semakan Dokumen Sokongan Permohonan Tanah',
+                tarikhKeluar: '',
+                kepada: 'Unit Pentadbiran',
+                catatan: 'Menunggu semakan lampiran'
+            }
+        ];
+
+        let records = [];
+        let drafts = [];
+        let currentView = 'daftar'; // 'daftar' | 'senarai'
+        let activeListCategory = 'terperingkat'; // 'terperingkat' | 'sulit'
+        let currentPage = 1;
+        let pendingDeleteFn = null;
+
+        let toastTimer = null;
+        let savePillTimer = null;
+        let cloudPushTimer = null;
+        let isSyncing = false;
+
+        document.addEventListener('DOMContentLoaded', async () => {
+            try {
+                loadLocalData();
+                initCloudUI();
+                setDefaultTerimaDate();
+                syncClassificationUI();
+                updateCountsUI();
+                populateYearFilter();
+                renderDraftsTable();
+                renderListTable();
+
+                if (getCloudUrl()) {
+                    await pullFromCloud(false);
+                }
+            } catch (err) {
+                showToast('Ralat memulakan sistem: ' + err.message, 'error');
+            }
+        });
+
+        function enterSystem() {
+            document.getElementById('landing-screen')?.classList.add('hidden');
+            switchMainView('daftar');
+        }
+
+        function backToLanding() {
+            document.getElementById('landing-screen')?.classList.remove('hidden');
+        }
+
+        function switchMainView(viewName) {
+            currentView = viewName === 'senarai' ? 'senarai' : 'daftar';
+            const isSenarai = currentView === 'senarai';
+
+            document.getElementById('view-daftar')?.classList.toggle('hidden', isSenarai);
+            document.getElementById('view-senarai')?.classList.toggle('hidden', !isSenarai);
+
+            // Butang Eksport & Cetak hanya kelihatan di bahagian Senarai Rekod Surat
+            document.getElementById('btn-export-open')?.classList.toggle('hidden', !isSenarai);
+            document.getElementById('btn-print-open')?.classList.toggle('hidden', !isSenarai);
+
+            const tabDaftar = document.getElementById('tab-daftar');
+            const tabSenarai = document.getElementById('tab-senarai');
+            if (tabDaftar && tabSenarai) {
+                tabDaftar.className = !isSenarai
+                    ? 'inline-flex items-center gap-2 px-4 py-2 rounded-xl text-xs sm:text-sm font-bold bg-slate-900 text-white transition cursor-pointer'
+                    : 'inline-flex items-center gap-2 px-4 py-2 rounded-xl text-xs sm:text-sm font-bold bg-slate-100 text-slate-700 hover:bg-slate-200 transition cursor-pointer';
+                tabSenarai.className = isSenarai
+                    ? 'inline-flex items-center gap-2 px-4 py-2 rounded-xl text-xs sm:text-sm font-bold bg-slate-900 text-white transition cursor-pointer'
+                    : 'inline-flex items-center gap-2 px-4 py-2 rounded-xl text-xs sm:text-sm font-bold bg-slate-100 text-slate-700 hover:bg-slate-200 transition cursor-pointer';
+            }
+
+            if (isSenarai) {
+                populateYearFilter();
+                renderListTable();
+            } else {
+                renderDraftsTable();
+            }
+        }
+
+        function switchListCategory(category) {
+            activeListCategory = category === 'sulit' ? 'sulit' : 'terperingkat';
+            currentPage = 1;
+
+            const btnTerp = document.getElementById('subtab-terperingkat');
+            const btnSulit = document.getElementById('subtab-sulit');
+            const titleEl = document.getElementById('list-active-title');
+
+            if (activeListCategory === 'terperingkat') {
+                btnTerp.className = 'inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold bg-slate-900 text-white transition cursor-pointer';
+                btnSulit.className = 'inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold bg-amber-50 text-amber-900 border border-amber-200 hover:bg-amber-100 transition cursor-pointer';
+                if (titleEl) titleEl.textContent = 'DOKUMEN RASMI TERPERINGKAT';
+            } else {
+                btnSulit.className = 'inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold bg-amber-600 text-white transition cursor-pointer';
+                btnTerp.className = 'inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold bg-slate-100 text-slate-700 hover:bg-slate-200 transition cursor-pointer';
+                if (titleEl) titleEl.textContent = 'DOKUMEN SULIT';
+            }
+
+            renderListTable();
+        }
+
+        function getSelectedKlasifikasi() {
+            return document.querySelector('input[name="klasifikasi"]:checked')?.value === 'sulit' ? 'sulit' : 'terperingkat';
+        }
+
+        function setKlasifikasiRadio(val) {
+            const target = val === 'sulit' ? 'sulit' : 'terperingkat';
+            const radio = document.querySelector(`input[name="klasifikasi"][value="${target}"]`);
+            if (radio) radio.checked = true;
+            syncClassificationUI();
+        }
+
+        function syncClassificationUI() {
+            const kat = getSelectedKlasifikasi();
+            const optTerp = document.getElementById('opt-terperingkat');
+            const optSulit = document.getElementById('opt-sulit');
+            if (!optTerp || !optSulit) return;
+
+            if (kat === 'terperingkat') {
+                optTerp.className = 'flex items-center gap-2.5 p-3 rounded-xl border-2 border-slate-900 bg-slate-900 text-white font-semibold text-xs sm:text-sm cursor-pointer transition select-none';
+                optSulit.className = 'flex items-center gap-2.5 p-3 rounded-xl border border-slate-300 bg-white text-amber-900 font-semibold text-xs sm:text-sm hover:border-amber-400 cursor-pointer transition select-none';
+            } else {
+                optSulit.className = 'flex items-center gap-2.5 p-3 rounded-xl border-2 border-amber-600 bg-amber-500 text-white font-semibold text-xs sm:text-sm cursor-pointer transition select-none';
+                optTerp.className = 'flex items-center gap-2.5 p-3 rounded-xl border border-slate-300 bg-white text-slate-800 font-semibold text-xs sm:text-sm hover:border-slate-400 cursor-pointer transition select-none';
+            }
+        }
+
+        function normalizeRecord(item) {
+            return {
+                id: String(item.id || ('SRT-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6))),
+                klasifikasi: item.klasifikasi === 'sulit' ? 'sulit' : 'terperingkat',
+                tarikhTerima: toIsoDate(item.tarikhTerima),
+                tarikhSurat: toIsoDate(item.tarikhSurat),
+                noRujukan: String(item.noRujukan || '').trim(),
+                daripada: String(item.daripada || '').trim(),
+                perkara: String(item.perkara || '').trim(),
+                tarikhKeluar: toIsoDate(item.tarikhKeluar),
+                kepada: String(item.kepada || '').trim(),
+                catatan: String(item.catatan || '').trim()
+            };
+        }
+
+        function toIsoDate(val) {
+            if (!val) return '';
+            const raw = String(val).trim();
+            const isoMatch = raw.match(/^(\d{4})-(\d{2})-(\d{2})/);
+            if (isoMatch) return `${isoMatch[1]}-${isoMatch[2]}-${isoMatch[3]}`;
+
+            const dotMatch = raw.match(/^(\d{1,2})\.(\d{1,2})\.(\d{4})$/);
+            if (dotMatch) return `${dotMatch[3]}-${dotMatch[2].padStart(2, '0')}-${dotMatch[1].padStart(2, '0')}`;
+
+            const slashMatch = raw.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/);
+            if (slashMatch) return `${slashMatch[3]}-${slashMatch[2].padStart(2, '0')}-${slashMatch[1].padStart(2, '0')}`;
+
+            return '';
+        }
+
+        // Memformat tarikh ISO (YYYY-MM-DD) kepada DD.MM.YYYY
+        function formatDotDate(isoDateStr) {
+            if (!isoDateStr) return '';
+            const isoMatch = String(isoDateStr).trim().match(/^(\d{4})-(\d{2})-(\d{2})/);
+            if (isoMatch) return `${isoMatch[3]}.${isoMatch[2]}.${isoMatch[1]}`;
+            const parsed = new Date(isoDateStr);
+            if (!Number.isNaN(parsed.getTime())) {
+                const dd = String(parsed.getDate()).padStart(2, '0');
+                const mm = String(parsed.getMonth() + 1).padStart(2, '0');
+                const yyyy = parsed.getFullYear();
+                return `${dd}.${mm}.${yyyy}`;
+            }
+            return String(isoDateStr).trim();
+        }
+
+        function getPrimaryDateParts(rec) {
+            const candidates = [rec.tarikhTerima, rec.tarikhSurat, rec.tarikhKeluar];
+            for (const c of candidates) {
+                const m = String(c || '').match(/^(\d{4})-(\d{2})-(\d{2})/);
+                if (m) return { year: m[1], month: m[2] };
+            }
+            return { year: '', month: '' };
+        }
+
+        function setDefaultTerimaDate() {
+            const el = document.getElementById('tarikhTerima');
+            if (el && !el.value) {
+                el.value = new Date().toISOString().split('T')[0];
+            }
+        }
+
+        function loadLocalData() {
+            try {
+                const hasInit = localStorage.getItem(STORAGE_INIT_KEY);
+                const rRaw = localStorage.getItem(STORAGE_RECORDS_KEY);
+                const dRaw = localStorage.getItem(STORAGE_DRAFTS_KEY);
+
+                if (!hasInit && (!rRaw || rRaw === '[]') && (!dRaw || dRaw === '[]')) {
+                    records = INITIAL_RECORDS.map(normalizeRecord);
+                    drafts = INITIAL_DRAFTS.map(normalizeRecord);
+                    persistLocalOnly();
+                    return;
+                }
+
+                const parsedR = rRaw ? JSON.parse(rRaw) : [];
+                const parsedD = dRaw ? JSON.parse(dRaw) : [];
+                records = Array.isArray(parsedR) ? parsedR.map(normalizeRecord) : [];
+                drafts = Array.isArray(parsedD) ? parsedD.map(normalizeRecord) : [];
+            } catch (_) {
+                records = INITIAL_RECORDS.map(normalizeRecord);
+                drafts = INITIAL_DRAFTS.map(normalizeRecord);
+            }
+        }
+
+        function persistLocalOnly() {
+            localStorage.setItem(STORAGE_RECORDS_KEY, JSON.stringify(records));
+            localStorage.setItem(STORAGE_DRAFTS_KEY, JSON.stringify(drafts));
+            localStorage.setItem(STORAGE_INIT_KEY, '1');
+        }
+
+        function saveAllLocal() {
+            persistLocalOnly();
+            updateCountsUI();
+            populateYearFilter();
+            showSavePill('Tersimpan');
+            scheduleCloudPush();
+        }
+
+        function updateCountsUI() {
+            const terpCount = records.filter(r => r.klasifikasi === 'terperingkat').length;
+            const sulitCount = records.filter(r => r.klasifikasi === 'sulit').length;
+
+            document.getElementById('draft-count-pill').textContent = `${drafts.length} Draf`;
+            document.getElementById('draft-section-count').textContent = `${drafts.length} Draf`;
+            document.getElementById('record-total-pill').textContent = `${records.length} Rekod`;
+            document.getElementById('count-terperingkat').textContent = terpCount;
+            document.getElementById('count-sulit').textContent = sulitCount;
+        }
+
+        function collectFormEntry(prefix = 'SRT') {
+            const editId = document.getElementById('edit-id').value.trim();
+            return normalizeRecord({
+                id: editId || (prefix + '-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6)),
+                klasifikasi: getSelectedKlasifikasi(),
+                tarikhTerima: document.getElementById('tarikhTerima').value,
+                tarikhSurat: document.getElementById('tarikhSurat').value,
+                noRujukan: document.getElementById('noRujukan').value,
+                daripada: document.getElementById('daripada').value,
+                perkara: document.getElementById('perkara').value,
+                tarikhKeluar: document.getElementById('tarikhKeluar').value,
+                kepada: document.getElementById('kepada').value,
+                catatan: document.getElementById('catatan').value
+            });
+        }
+
+        function handleSaveDraft() {
+            try {
+                const entry = collectFormEntry('DRF');
+                if (!entry.noRujukan && !entry.daripada && !entry.perkara) {
+                    showToast('Sila isi sekurang-kurangnya satu maklumat surat untuk simpan draf.', 'error');
+                    return;
+                }
+
+                const editId = document.getElementById('edit-id').value.trim();
+                const editSource = document.getElementById('edit-source').value.trim();
+
+                if (editId && editSource === 'draft') {
+                    const idx = drafts.findIndex(d => d.id === editId);
+                    if (idx !== -1) drafts[idx] = entry;
+                    else drafts.unshift(entry);
+                } else {
+                    if (editId && editSource === 'record') {
+                        records = records.filter(r => r.id !== editId);
+                    }
+                    entry.id = 'DRF-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6);
+                    drafts.unshift(entry);
+                }
+
+                saveAllLocal();
+                resetForm();
+                renderDraftsTable();
+                showToast('Draf disimpan ke Senarai Draf Surat di bahagian bawah.', 'success');
+            } catch (err) {
+                showToast('Ralat menyimpan draf: ' + err.message, 'error');
+            }
+        }
+
+        function handleSaveRecord(event) {
+            event.preventDefault();
+            try {
+                const entry = collectFormEntry('SRT');
+                if (!entry.noRujukan || !entry.daripada || !entry.perkara) {
+                    showToast('Sila lengkapkan No. Rujukan, Daripada dan Perkara.', 'error');
+                    return;
+                }
+
+                const editId = document.getElementById('edit-id').value.trim();
+                const editSource = document.getElementById('edit-source').value.trim();
+
+                if (editId && editSource === 'draft') {
+                    drafts = drafts.filter(d => d.id !== editId);
+                    entry.id = 'SRT-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6);
+                    records.push(entry);
+                } else if (editId && editSource === 'record') {
+                    const idx = records.findIndex(r => r.id === editId);
+                    if (idx !== -1) records[idx] = entry;
+                } else {
+                    records.push(entry);
+                }
+
+                const targetCategory = entry.klasifikasi;
+                saveAllLocal();
+                resetForm();
+                renderDraftsTable();
+                switchMainView('senarai');
+                switchListCategory(targetCategory);
+                showToast('Rekod surat disimpan ke senarai.', 'success');
+            } catch (err) {
+                showToast('Ralat menyimpan rekod: ' + err.message, 'error');
+            }
+        }
+
+        function editItem(id, source = 'record') {
+            const list = source === 'draft' ? drafts : records;
+            const item = list.find(x => x.id === id);
+            if (!item) return;
+
+            switchMainView('daftar');
+            document.getElementById('edit-id').value = item.id;
+            document.getElementById('edit-source').value = source;
+            setKlasifikasiRadio(item.klasifikasi);
+
+            document.getElementById('tarikhTerima').value = item.tarikhTerima || '';
+            document.getElementById('tarikhSurat').value = item.tarikhSurat || '';
+            document.getElementById('noRujukan').value = item.noRujukan || '';
+            document.getElementById('daripada').value = item.daripada || '';
+            document.getElementById('perkara').value = item.perkara || '';
+            document.getElementById('tarikhKeluar').value = item.tarikhKeluar || '';
+            document.getElementById('kepada').value = item.kepada || '';
+            document.getElementById('catatan').value = item.catatan || '';
+
+            document.getElementById('form-heading').textContent = source === 'draft' ? 'Sunting Draf Surat' : 'Sunting Rekod Surat';
+            document.getElementById('submit-label').textContent = 'Simpan Rekod Surat';
+            document.getElementById('btn-cancel-edit').classList.remove('hidden');
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        function promoteDraftToRecord(draftId) {
+            const idx = drafts.findIndex(d => d.id === draftId);
+            if (idx === -1) return;
+            const item = drafts[idx];
+
+            if (!item.noRujukan || !item.daripada || !item.perkara) {
+                showToast('Lengkapkan No. Rujukan, Daripada dan Perkara dahulu.', 'error');
+                editItem(draftId, 'draft');
+                return;
+            }
+
+            drafts.splice(idx, 1);
+            const newRec = normalizeRecord({
+                ...item,
+                id: 'SRT-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6)
+            });
+            records.push(newRec);
+
+            saveAllLocal();
+            renderDraftsTable();
+            switchMainView('senarai');
+            switchListCategory(newRec.klasifikasi);
+            showToast('Draf berjaya disimpan sebagai rekod surat.', 'success');
+        }
+
+        function confirmDelete(id, source = 'record') {
+            const list = source === 'draft' ? drafts : records;
+            const item = list.find(x => x.id === id);
+            if (!item) return;
+
+            pendingDeleteFn = () => {
+                if (source === 'draft') {
+                    drafts = drafts.filter(d => d.id !== id);
+                    saveAllLocal();
+                    renderDraftsTable();
+                    showToast('Draf dipadam.', 'success');
+                } else {
+                    records = records.filter(r => r.id !== id);
+                    saveAllLocal();
+                    renderListTable();
+                    showToast('Rekod dipadam.', 'success');
+                }
+            };
+
+            document.getElementById('delete-modal-desc').textContent =
+                `Padam "${item.noRujukan || 'Tanpa No. Rujukan'} — ${item.perkara || 'Tanpa Perkara'}"?`;
+            document.getElementById('confirm-delete-btn').onclick = () => {
+                const fn = pendingDeleteFn;
+                closeDeleteModal();
+                if (typeof fn === 'function') fn();
+            };
+
+            const m = document.getElementById('delete-modal');
+            m.classList.remove('hidden');
+            m.classList.add('flex');
+        }
+
+        function closeDeleteModal() {
+            pendingDeleteFn = null;
+            const m = document.getElementById('delete-modal');
+            m.classList.add('hidden');
+            m.classList.remove('flex');
+        }
+
+        function resetForm() {
+            document.getElementById('letter-form').reset();
+            document.getElementById('edit-id').value = '';
+            document.getElementById('edit-source').value = '';
+            document.getElementById('form-heading').textContent = 'Daftar Rekod Surat Baharu';
+            document.getElementById('submit-label').textContent = 'Simpan Rekod Surat';
+            document.getElementById('btn-cancel-edit').classList.add('hidden');
+            setKlasifikasiRadio('terperingkat');
+            setDefaultTerimaDate();
+        }
+
+        function renderDraftsTable() {
+            const tbody = document.getElementById('drafts-tbody');
+            const emptyEl = document.getElementById('drafts-empty');
+            if (!tbody) return;
+
+            if (drafts.length === 0) {
+                tbody.innerHTML = '';
+                emptyEl?.classList.remove('hidden');
+                return;
+            }
+
+            emptyEl?.classList.add('hidden');
+            tbody.innerHTML = drafts.map((d, i) => `
+                <tr class="hover:bg-amber-50/40 transition">
+                    <td class="py-2.5 px-2.5 text-center font-semibold text-slate-700">${i + 1}</td>
+                    <td class="py-2.5 px-2.5 whitespace-nowrap font-mono-code text-xs text-center">${escapeHtml(formatDotDate(d.tarikhTerima))}</td>
+                    <td class="py-2.5 px-2.5 whitespace-nowrap font-mono-code text-xs text-center">${escapeHtml(formatDotDate(d.tarikhSurat))}</td>
+                    <td class="py-2.5 px-3 font-mono-code text-xs font-semibold text-center">${escapeHtml(d.noRujukan)}</td>
+                    <td class="py-2.5 px-3 text-center">${escapeHtml(d.daripada)}</td>
+                    <td class="py-2.5 px-3 font-medium text-center">${escapeHtml(d.perkara)}</td>
+                    <td class="py-2.5 px-2.5 whitespace-nowrap font-mono-code text-xs text-center">${escapeHtml(formatDotDate(d.tarikhKeluar))}</td>
+                    <td class="py-2.5 px-3 text-center">${escapeHtml(d.kepada)}</td>
+                    <td class="py-2.5 px-3 text-center">${escapeHtml(d.catatan)}</td>
+                    <td class="py-2.5 px-2.5 text-center whitespace-nowrap space-x-1">
+                        <button type="button" onclick="editItem('${escapeJs(d.id)}', 'draft')"
+                            class="px-2 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-900 text-xs font-bold cursor-pointer">
+                            Sunting
+                        </button>
+                        <button type="button" onclick="promoteDraftToRecord('${escapeJs(d.id)}')"
+                            class="px-2 py-1 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold cursor-pointer">
+                            Simpan
+                        </button>
+                        <button type="button" onclick="confirmDelete('${escapeJs(d.id)}', 'draft')" title="Padam"
+                            class="p-1.5 rounded-lg text-red-600 hover:bg-red-50 cursor-pointer">
+                            <i class="fa-solid fa-trash"></i>
+                        </button>
+                    </td>
+                </tr>
+            `).join('');
+        }
+
+        function populateYearFilter() {
+            const sel = document.getElementById('tahunFilter');
+            if (!sel) return;
+            const prev = sel.value;
+            const years = new Set();
+            records.forEach(r => {
+                const { year } = getPrimaryDateParts(r);
+                if (year) years.add(year);
+            });
+            const sorted = Array.from(years).sort((a, b) => b.localeCompare(a));
+            sel.innerHTML = `<option value="all">Semua Tahun</option>` +
+                sorted.map(y => `<option value="${y}">${y}</option>`).join('');
+            if (sorted.includes(prev)) sel.value = prev;
+        }
+
+        function getFilteredRecordsByCategory(category) {
+            const kat = category === 'sulit' ? 'sulit' : 'terperingkat';
+            const q = (document.getElementById('searchInput')?.value || '').trim().toLowerCase();
+            const yr = document.getElementById('tahunFilter')?.value || 'all';
+            const mo = document.getElementById('bulanFilter')?.value || 'all';
+
+            return records.filter(r => {
+                if (r.klasifikasi !== kat) return false;
+                const { year, month } = getPrimaryDateParts(r);
+                if (yr !== 'all' && year !== yr) return false;
+                if (mo !== 'all' && month !== mo) return false;
+                if (q) {
+                    const hay = [
+                        formatDotDate(r.tarikhTerima),
+                        formatDotDate(r.tarikhSurat),
+                        r.noRujukan,
+                        r.daripada,
+                        r.perkara,
+                        formatDotDate(r.tarikhKeluar),
+                        r.kepada,
+                        r.catatan
+                    ].join(' ').toLowerCase();
+                    if (!hay.includes(q)) return false;
+                }
+                return true;
+            });
+        }
+
+        function resetPageAndRender() {
+            currentPage = 1;
+            renderListTable();
+        }
+
+        function changePage(delta) {
+            const list = getFilteredRecordsByCategory(activeListCategory);
+            const totalPages = Math.max(1, Math.ceil(list.length / ITEMS_PER_PAGE));
+            currentPage = Math.min(totalPages, Math.max(1, currentPage + delta));
+            renderListTable();
+        }
+
+        function goToPage(p) {
+            currentPage = p;
+            renderListTable();
+        }
+
+        function renderListTable() {
+            const tbody = document.getElementById('register-tbody');
+            const emptyState = document.getElementById('empty-state');
+            const infoEl = document.getElementById('pagination-info');
+            const pageBtnsEl = document.getElementById('page-buttons');
+            const btnPrev = document.getElementById('btn-prev-page');
+            const btnNext = document.getElementById('btn-next-page');
+            if (!tbody) return;
+
+            const filtered = getFilteredRecordsByCategory(activeListCategory);
+            const total = filtered.length;
+            const totalPages = Math.max(1, Math.ceil(total / ITEMS_PER_PAGE));
+            if (currentPage > totalPages) currentPage = totalPages;
+
+            if (total === 0) {
+                tbody.innerHTML = '';
+                emptyState?.classList.remove('hidden');
+                if (infoEl) infoEl.textContent = 'Memaparkan 0 - 0 daripada 0 rekod';
+                if (pageBtnsEl) pageBtnsEl.innerHTML = '';
+                if (btnPrev) btnPrev.disabled = true;
+                if (btnNext) btnNext.disabled = true;
+                return;
+            }
+
+            emptyState?.classList.add('hidden');
+            // Maksimum 20 rekod setiap halaman
+            const start = (currentPage - 1) * ITEMS_PER_PAGE;
+            const pageItems = filtered.slice(start, start + ITEMS_PER_PAGE);
+
+            tbody.innerHTML = pageItems.map((r, idx) => `
+                <tr class="hover:bg-slate-50/80 transition">
+                    <td class="py-2.5 px-2.5 text-center font-semibold text-slate-700">${start + idx + 1}</td>
+                    <td class="py-2.5 px-2.5 whitespace-nowrap font-mono-code text-xs text-center">${escapeHtml(formatDotDate(r.tarikhTerima))}</td>
+                    <td class="py-2.5 px-2.5 whitespace-nowrap font-mono-code text-xs text-center">${escapeHtml(formatDotDate(r.tarikhSurat))}</td>
+                    <td class="py-2.5 px-3 font-mono-code text-xs font-semibold text-slate-900 text-center">${escapeHtml(r.noRujukan)}</td>
+                    <td class="py-2.5 px-3 text-slate-800 text-center">${escapeHtml(r.daripada)}</td>
+                    <td class="py-2.5 px-3 font-medium text-slate-900 text-center">${escapeHtml(r.perkara)}</td>
+                    <td class="py-2.5 px-2.5 whitespace-nowrap font-mono-code text-xs text-center">${escapeHtml(formatDotDate(r.tarikhKeluar))}</td>
+                    <td class="py-2.5 px-3 text-slate-800 text-center">${escapeHtml(r.kepada)}</td>
+                    <td class="py-2.5 px-3 text-slate-700 text-center">${escapeHtml(r.catatan)}</td>
+                    <td class="py-2.5 px-2.5 text-center whitespace-nowrap no-print">
+                        <button type="button" onclick="editItem('${escapeJs(r.id)}', 'record')" title="Sunting"
+                            class="p-1.5 rounded-lg text-slate-700 hover:bg-slate-100 transition cursor-pointer">
+                            <i class="fa-solid fa-pen-to-square"></i>
+                        </button>
+                        <button type="button" onclick="confirmDelete('${escapeJs(r.id)}', 'record')" title="Padam"
+                            class="p-1.5 rounded-lg text-red-600 hover:bg-red-50 transition cursor-pointer">
+                            <i class="fa-solid fa-trash"></i>
+                        </button>
+                    </td>
+                </tr>
+            `).join('');
+
+            const end = Math.min(start + ITEMS_PER_PAGE, total);
+            if (infoEl) infoEl.textContent = `Memaparkan ${start + 1} - ${end} daripada ${total} rekod (Halaman ${currentPage} / ${totalPages})`;
+            if (btnPrev) btnPrev.disabled = currentPage <= 1;
+            if (btnNext) btnNext.disabled = currentPage >= totalPages;
+
+            if (pageBtnsEl) {
+                let html = '';
+                for (let p = 1; p <= totalPages; p++) {
+                    html += `
+                        <button type="button" onclick="goToPage(${p})"
+                            class="w-8 h-8 rounded-lg text-xs font-bold transition cursor-pointer ${p === currentPage ? 'bg-slate-900 text-white' : 'bg-slate-100 text-slate-700 hover:bg-slate-200'}">
+                            ${p}
+                        </button>
+                    `;
+                }
+                pageBtnsEl.innerHTML = html;
+            }
+        }
+
+        function getOfficialDocTitle(category) {
+            return category === 'sulit' ? 'DOKUMEN SULIT' : 'DOKUMEN RASMI TERPERINGKAT';
+        }
+
+        /* ==================== EKSPORT (WORD & EXCEL FORMAT A4) ==================== */
+        function openExportModal() {
+            const radio = document.querySelector(`input[name="exportDocType"][value="${activeListCategory}"]`);
+            if (radio) radio.checked = true;
+            const m = document.getElementById('export-modal');
+            m.classList.remove('hidden');
+            m.classList.add('flex');
+        }
+
+        function closeExportModal() {
+            const m = document.getElementById('export-modal');
+            m.classList.add('hidden');
+            m.classList.remove('flex');
+        }
+
+        function getSelectedExportDocType() {
+            return document.querySelector('input[name="exportDocType"]:checked')?.value === 'sulit' ? 'sulit' : 'terperingkat';
+        }
+
+        // Eksport Excel (.xlsx) format jadual A4: tajuk di tengah + jadual sahaja + semua sel di tengah
+        function exportToExcelA4() {
+            if (typeof XLSX === 'undefined') {
+                showToast('Pustaka Excel tidak tersedia.', 'error');
+                return;
+            }
+            const cat = getSelectedExportDocType();
+            const docTitle = getOfficialDocTitle(cat);
+            const list = getFilteredRecordsByCategory(cat);
+
+            const aoa = [
+                [docTitle],
+                ['BIL', 'TARIKH TERIMA', 'TARIKH SURAT', 'NO.RUJUKAN', 'DARIPADA', 'PERKARA', 'TARIKH KELUAR', 'KEPADA', 'CATATAN']
+            ];
+
+            list.forEach((r, idx) => {
+                aoa.push([
+                    idx + 1,
+                    formatDotDate(r.tarikhTerima),
+                    formatDotDate(r.tarikhSurat),
+                    r.noRujukan,
+                    r.daripada,
+                    r.perkara,
+                    formatDotDate(r.tarikhKeluar),
+                    r.kepada,
+                    r.catatan
+                ]);
+            });
+
+            const ws = XLSX.utils.aoa_to_sheet(aoa);
+            ws['!merges'] = [
+                { s: { r: 0, c: 0 }, e: { r: 0, c: 8 } }
+            ];
+
+            const range = XLSX.utils.decode_range(ws['!ref'] || 'A1:I1');
+            for (let R = range.s.r; R <= range.e.r; ++R) {
+                for (let C = range.s.c; C <= range.e.c; ++C) {
+                    const addr = XLSX.utils.encode_cell({ r: R, c: C });
+                    if (ws[addr]) {
+                        ws[addr].s = {
+                            alignment: { horizontal: 'center', vertical: 'center', wrapText: true },
+                            font: R === 0
+                                ? { bold: true, sz: 14 }
+                                : (R === 1 ? { bold: true, sz: 10 } : { sz: 10 })
+                        };
+                    }
+                }
+            }
+
+            ws['!cols'] = [
+                { wch: 8 },
+                { wch: 16 },
+                { wch: 16 },
+                { wch: 24 },
+                { wch: 28 },
+                { wch: 42 },
+                { wch: 16 },
+                { wch: 22 },
+                { wch: 26 }
+            ];
+            ws['!pageSetup'] = {
+                paperSize: 9, // A4
+                orientation: 'landscape',
+                fitToWidth: 1,
+                fitToHeight: 0
+            };
+            ws['!sheetViews'] = [{ showGridLines: true }];
+
+            const wb = XLSX.utils.book_new();
+            XLSX.utils.book_append_sheet(wb, ws, cat === 'sulit' ? 'Dokumen Sulit' : 'Rasmi Terperingkat');
+            const slug = cat === 'sulit' ? 'DOKUMEN_SULIT' : 'DOKUMEN_RASMI_TERPERINGKAT';
+            XLSX.writeFile(wb, `${slug}_A4.xlsx`);
+
+            closeExportModal();
+            showToast(`Fail Excel A4 (${docTitle}) berjaya dimuat turun.`, 'success');
+        }
+
+        // Eksport Word (.doc) format jadual A4: tajuk di tengah + jadual sahaja + semua sel di tengah
+        function exportToWordA4() {
+            const cat = getSelectedExportDocType();
+            const docTitle = getOfficialDocTitle(cat);
+            const list = getFilteredRecordsByCategory(cat);
+
+            const rowsHtml = list.map((r, idx) => `
+                <tr>
+                    <td align="center" style="text-align:center; vertical-align:middle;">${idx + 1}</td>
+                    <td align="center" style="text-align:center; vertical-align:middle;">${escapeHtml(formatDotDate(r.tarikhTerima))}</td>
+                    <td align="center" style="text-align:center; vertical-align:middle;">${escapeHtml(formatDotDate(r.tarikhSurat))}</td>
+                    <td align="center" style="text-align:center; vertical-align:middle;">${escapeHtml(r.noRujukan)}</td>
+                    <td align="center" style="text-align:center; vertical-align:middle;">${escapeHtml(r.daripada)}</td>
+                    <td align="center" style="text-align:center; vertical-align:middle;">${escapeHtml(r.perkara)}</td>
+                    <td align="center" style="text-align:center; vertical-align:middle;">${escapeHtml(formatDotDate(r.tarikhKeluar))}</td>
+                    <td align="center" style="text-align:center; vertical-align:middle;">${escapeHtml(r.kepada)}</td>
+                    <td align="center" style="text-align:center; vertical-align:middle;">${escapeHtml(r.catatan)}</td>
+                </tr>
+            `).join('');
+
+            const wordHtml = `
+                <html xmlns:o="urn:schemas-microsoft-com:office:office"
+                      xmlns:w="urn:schemas-microsoft-com:office:word"
+                      xmlns="http://www.w3.org/TR/REC-html40">
+                <head>
+                    <meta charset="utf-8">
+                    <title>${escapeHtml(docTitle)}</title>
+                    <style>
+                        @page {
+                            size: A4 landscape;
+                            margin: 12mm;
+                        }
+                        body {
+                            font-family: Arial, sans-serif;
+                            font-size: 9.5pt;
+                            color: #000000;
+                        }
+                        h1 {
+                            font-size: 14pt;
+                            margin: 0 0 12px 0;
+                            text-align: center;
+                            text-transform: uppercase;
+                            letter-spacing: 0.5px;
+                        }
+                        table {
+                            width: 100%;
+                            border-collapse: collapse;
+                        }
+                        th, td {
+                            border: 1px solid #000000;
+                            padding: 5px 6px;
+                            text-align: center;
+                            vertical-align: middle;
+                        }
+                        th {
+                            background-color: #f1f5f9;
+                            font-weight: bold;
+                            font-size: 8.5pt;
+                            text-align: center;
+                        }
+                    </style>
+                </head>
+                <body>
+                    <h1 align="center" style="text-align:center;">${escapeHtml(docTitle)}</h1>
+                    <table>
+                        <thead>
+                            <tr>
+                                <th align="center" style="text-align:center;">BIL</th>
+                                <th align="center" style="text-align:center;">TARIKH TERIMA</th>
+                                <th align="center" style="text-align:center;">TARIKH SURAT</th>
+                                <th align="center" style="text-align:center;">NO.RUJUKAN</th>
+                                <th align="center" style="text-align:center;">DARIPADA</th>
+                                <th align="center" style="text-align:center;">PERKARA</th>
+                                <th align="center" style="text-align:center;">TARIKH KELUAR</th>
+                                <th align="center" style="text-align:center;">KEPADA</th>
+                                <th align="center" style="text-align:center;">CATATAN</th>
+                            </tr>
+                        </thead>
+                        <tbody>${rowsHtml || '<tr><td colspan="9" align="center" style="text-align:center;">Tiada rekod</td></tr>'}</tbody>
+                    </table>
+                </body>
+                </html>
+            `;
+
+            const blob = new Blob(['\ufeff', wordHtml], { type: 'application/msword;charset=utf-8' });
+            const url = URL.createObjectURL(blob);
+            const link = document.createElement('a');
+            const slug = cat === 'sulit' ? 'DOKUMEN_SULIT' : 'DOKUMEN_RASMI_TERPERINGKAT';
+            link.href = url;
+            link.download = `${slug}_A4.doc`;
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+            URL.revokeObjectURL(url);
+
+            closeExportModal();
+            showToast(`Fail Word A4 (${docTitle}) berjaya dimuat turun.`, 'success');
+        }
+
+        /* ==================== CETAK MENGIKUT TAPISAN AKTIF ==================== */
+        function openPrintModal() {
+            const m = document.getElementById('print-modal');
+            m.classList.remove('hidden');
+            m.classList.add('flex');
+        }
+
+        function closePrintModal() {
+            const m = document.getElementById('print-modal');
+            m.classList.add('hidden');
+            m.classList.remove('flex');
+        }
+
+        // Cetak A4: tajuk di tengah + jadual senarai sahaja + semua sel di tengah
+        function executeFilteredPrint(category) {
+            closePrintModal();
+            const cat = category === 'sulit' ? 'sulit' : 'terperingkat';
+            const docTitle = getOfficialDocTitle(cat);
+            const list = getFilteredRecordsByCategory(cat);
+
+            const rowsHtml = list.map((r, i) => `
+                <tr>
+                    <td>${i + 1}</td>
+                    <td>${escapeHtml(formatDotDate(r.tarikhTerima))}</td>
+                    <td>${escapeHtml(formatDotDate(r.tarikhSurat))}</td>
+                    <td>${escapeHtml(r.noRujukan)}</td>
+                    <td>${escapeHtml(r.daripada)}</td>
+                    <td>${escapeHtml(r.perkara)}</td>
+                    <td>${escapeHtml(formatDotDate(r.tarikhKeluar))}</td>
+                    <td>${escapeHtml(r.kepada)}</td>
+                    <td>${escapeHtml(r.catatan)}</td>
+                </tr>
+            `).join('');
+
+            const printWin = window.open('', '_blank', 'width=1120,height=780');
+            if (!printWin) {
+                window.print();
+                return;
+            }
+
+            printWin.document.open();
+            printWin.document.write(`
+                <!DOCTYPE html>
+                <html lang="ms">
+                <head>
+                    <meta charset="UTF-8">
+                    <title>${escapeHtml(docTitle)}</title>
+                    <style>
+                        @page {
+                            size: A4 landscape;
+                            margin: 12mm;
+                        }
+                        body {
+                            font-family: 'Inter', Arial, sans-serif;
+                            color: #000000;
+                            margin: 0;
+                            padding: 0;
+                            font-size: 9.5pt;
+                        }
+                        .doc-title {
+                            font-size: 14pt;
+                            font-weight: 800;
+                            text-align: center;
+                            text-transform: uppercase;
+                            letter-spacing: 0.04em;
+                            margin: 0 0 12px 0;
+                        }
+                        table {
+                            width: 100%;
+                            border-collapse: collapse;
+                        }
+                        th, td {
+                            border: 1px solid #000000;
+                            padding: 5px 6px;
+                            text-align: center;
+                            vertical-align: middle;
+                        }
+                        th {
+                            background: #f1f5f9;
+                            font-weight: 700;
+                            font-size: 8.5pt;
+                            text-align: center;
+                        }
+                    </style>
+                </head>
+                <body>
+                    <h1 class="doc-title">${escapeHtml(docTitle)}</h1>
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>BIL</th>
+                                <th>TARIKH TERIMA</th>
+                                <th>TARIKH SURAT</th>
+                                <th>NO.RUJUKAN</th>
+                                <th>DARIPADA</th>
+                                <th>PERKARA</th>
+                                <th>TARIKH KELUAR</th>
+                                <th>KEPADA</th>
+                                <th>CATATAN</th>
+                            </tr>
+                        </thead>
+                        <tbody>${rowsHtml || '<tr><td colspan="9">Tiada rekod</td></tr>'}</tbody>
+                    </table>
+                    <script>
+                        window.onload = function() {
+                            window.print();
+                        };
+                    <\/script>
+                </body>
+                </html>
+            `);
+            printWin.document.close();
+        }
+
+        /* ==================== SAMBUNGAN GOOGLE SHEETS BAHARU ==================== */
+        function getCloudUrl() {
+            return (localStorage.getItem(STORAGE_CLOUD_URL_KEY) || '').trim() || DEFAULT_GOOGLE_SHEETS_URL.trim();
+        }
+
+        function initCloudUI() {
+            const url = getCloudUrl();
+            const input = document.getElementById('cloud-url-input');
+            if (input) input.value = url;
+            setCloudStatus(url ? 'ready' : 'unconfigured');
+        }
+
+        function setCloudStatus(mode, text = '') {
+            const dot = document.getElementById('cloud-dot');
+            const label = document.getElementById('cloud-label');
+            if (!dot || !label) return;
+
+            if (mode === 'syncing') {
+                dot.className = 'w-2 h-2 rounded-full bg-sky-500 animate-ping';
+                label.textContent = text || 'Menyegerak Sheets...';
+            } else if (mode === 'ready') {
+                dot.className = 'w-2 h-2 rounded-full bg-emerald-500';
+                label.textContent = text || 'Google Sheets Disambung';
+            } else if (mode === 'error') {
+                dot.className = 'w-2 h-2 rounded-full bg-red-500';
+                label.textContent = text || 'Ralat Sambungan Sheets';
+            } else {
+                dot.className = 'w-2 h-2 rounded-full bg-amber-500';
+                label.textContent = text || 'Google Sheets Belum Disambung';
+            }
+        }
+
+        function showSavePill(text = 'Tersimpan') {
+            const pill = document.getElementById('autosave-pill');
+            const label = document.getElementById('autosave-text');
+            if (!pill || !label) return;
+            label.textContent = text;
+            pill.classList.remove('hidden');
+            clearTimeout(savePillTimer);
+            savePillTimer = setTimeout(() => pill.classList.add('hidden'), 2200);
+        }
+
+        function openCloudModal() {
+            const input = document.getElementById('cloud-url-input');
+            if (input) input.value = getCloudUrl();
+            const m = document.getElementById('cloud-modal');
+            m.classList.remove('hidden');
+            m.classList.add('flex');
+        }
+
+        function closeCloudModal() {
+            const m = document.getElementById('cloud-modal');
+            m.classList.add('hidden');
+            m.classList.remove('flex');
+        }
+
+        function saveCloudUrl() {
+            const url = (document.getElementById('cloud-url-input')?.value || '').trim();
+            if (url && !/^https:\/\/script\.google\.com\/macros\/s\/.+\/exec/i.test(url)) {
+                showToast('Sila masukkan Web App URL Google Apps Script yang sah.', 'error');
+                return;
+            }
+            if (url) {
+                localStorage.setItem(STORAGE_CLOUD_URL_KEY, url);
+                setCloudStatus('ready');
+                showToast('URL Google Sheets baharu disimpan.', 'success');
+                closeCloudModal();
+                pullFromCloud(true);
+            } else {
+                localStorage.removeItem(STORAGE_CLOUD_URL_KEY);
+                setCloudStatus('unconfigured');
+                showToast('Sambungan Google Sheets dikosongkan.', 'success');
+                closeCloudModal();
+            }
+        }
+
+        function scheduleCloudPush() {
+            if (!getCloudUrl()) return;
+            clearTimeout(cloudPushTimer);
+            cloudPushTimer = setTimeout(() => pushToCloud(true), 600);
+        }
+
+        async function syncWithCloud() {
+            if (!getCloudUrl()) {
+                openCloudModal();
+                showToast('Sila masukkan URL Google Sheets baharu terlebih dahulu.', 'error');
+                return;
+            }
+            await pushToCloud(true);
+            await pullFromCloud(true);
+        }
+
+        async function pushToCloud(silent = false) {
+            const url = getCloudUrl();
+            if (!url || isSyncing) return false;
+            isSyncing = true;
+            setCloudStatus('syncing', 'Menghantar ke Sheets...');
+            const icon = document.getElementById('sync-icon');
+            if (icon) icon.classList.add('fa-spin');
+
+            try {
+                await fetch(url, {
+                    method: 'POST',
+                    mode: 'no-cors',
+                    headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+                    body: JSON.stringify({
+                        action: 'syncAll',
+                        records,
+                        drafts
+                    })
+                });
+                setCloudStatus('ready');
+                if (!silent) showToast('Data berjaya dihantar ke Google Sheets.', 'success');
+                return true;
+            } catch (_) {
+                setCloudStatus('error');
+                if (!silent) showToast('Gagal menghantar ke Google Sheets.', 'error');
+                return false;
+            } finally {
+                isSyncing = false;
+                if (icon) icon.classList.remove('fa-spin');
+            }
+        }
+
+        async function pullFromCloud(showFeedback = true) {
+            const url = getCloudUrl();
+            if (!url || isSyncing) return;
+            isSyncing = true;
+            setCloudStatus('syncing', 'Menarik data Sheets...');
+            const icon = document.getElementById('sync-icon');
+            if (icon) icon.classList.add('fa-spin');
+
+            try {
+                const sep = url.includes('?') ? '&' : '?';
+                const res = await fetch(`${url}${sep}action=getAll&t=${Date.now()}`, {
+                    method: 'GET',
+                    cache: 'no-store'
+                });
+                if (!res.ok) throw new Error('Ralat rangkaian');
+                const data = await res.json();
+
+                if (Array.isArray(data.records)) {
+                    records = data.records.map(normalizeRecord);
+                }
+                if (Array.isArray(data.drafts)) {
+                    drafts = data.drafts.map(normalizeRecord);
+                }
+                persistLocalOnly();
+                updateCountsUI();
+                populateYearFilter();
+                renderDraftsTable();
+                renderListTable();
+
+                setCloudStatus('ready');
+                if (showFeedback) showToast('Data terkini ditarik dari Google Sheets.', 'success');
+            } catch (_) {
+                setCloudStatus('ready');
+                if (showFeedback) showToast('Tidak dapat membaca data JSON; rekod tempatan digunakan.', 'error');
+            } finally {
+                isSyncing = false;
+                if (icon) icon.classList.remove('fa-spin');
+            }
+        }
+
+        function showToast(message, type = 'success') {
+            const toast = document.getElementById('toast');
+            const icon = document.getElementById('toast-icon');
+            const msg = document.getElementById('toast-message');
+            if (!toast || !icon || !msg) return;
+
+            msg.textContent = message;
+            if (type === 'error') {
+                toast.className = 'fixed bottom-5 right-5 z-50 flex items-center gap-2 px-4 py-3 rounded-xl shadow-lg text-xs sm:text-sm font-semibold text-white bg-red-600 no-print';
+                icon.className = 'fa-solid fa-circle-exclamation';
+            } else {
+                toast.className = 'fixed bottom-5 right-5 z-50 flex items-center gap-2 px-4 py-3 rounded-xl shadow-lg text-xs sm:text-sm font-semibold text-white bg-slate-900 no-print';
+                icon.className = 'fa-solid fa-circle-check text-emerald-400';
+            }
+
+            toast.classList.remove('hidden');
+            clearTimeout(toastTimer);
+            toastTimer = setTimeout(() => toast.classList.add('hidden'), 3000);
+        }
+
+        function escapeHtml(str) {
+            return String(str ?? '')
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#39;');
+        }
+
+        function escapeJs(str) {
+            return String(str ?? '')
+                .replace(/\\/g, '\\\\')
+                .replace(/'/g, "\\'")
+                .replace(/"/g, '\\"')
+                .replace(/\n/g, '\\n');
+        }
+    </script>
+</body>
+</html>
